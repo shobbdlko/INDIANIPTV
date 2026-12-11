@@ -109,17 +109,15 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>Indian IPTV + VLC Player</h1>
-
-    <div class="controls">
+    <h1>INDIAN IP TV</h1>
+    <div class="grid">
+      <div>
+        <video id="video" controls playsinline></video>
+<div class="controls">
       <input id="searchInput" type="text" placeholder="केवल चैनल का नाम सर्च करें..." />
       <button id="startBtn" class="start-btn" type="button">▶ Start</button>
       <button id="stopBtn" class="stop-btn" type="button">⏹ Stop</button>
     </div>
-
-    <div class="grid">
-      <div>
-        <video id="video" controls playsinline></video>
         <div class="meta">
           <span id="status">playlist.m3u लोड हो रही है...</span>
           <a id="openVlcCurrent" class="vlc-link" href="#" target="_blank" rel="noopener">Open in VLC</a>
@@ -127,10 +125,6 @@
       </div>
       <div class="playlist" id="playlist"></div>
     </div>
-
-    <p class="note">
-      <strong>सुझाव:</strong> यदि फिर भी चैनल न दिखें, तो <code>playlist.m3u</code> की 3–4 लाइनें साझा करें ताकि सही फ़िल्टर शब्द जोड़े जा सकें।
-    </p>
   </div>
 
   <script>
@@ -250,7 +244,7 @@
       } else {
         video.src = url;
         video.play().catch(() => {
-          statusEl.textContent = `ब्राउज़र में सीधे प्ले नहीं हो रहा — "${ch.name}" के लिए VLC उपयोग करें।`;
+          statusEl.textContent = `So Sorry`;
         });
       }
     }
