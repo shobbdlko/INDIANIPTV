@@ -262,35 +262,53 @@
     function escapeAttr(str) {
       return escapeHtml(str).replace(/'/g, "&#39;");
     }
+const FALLBACK_M3U = `#EXTM3U
+#EXTINF:-1 tvg-country="IN" group-title="India" tvg-name="DD India",DD India
+./dd_india.mp4`;
 
-    async function loadDefaultPlaylist() {
-      statusEl.textContent = "playlist.m3u लोड हो रही है...";
-      try {
-        const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        channels = parseM3U(text);
-        renderPlaylist(searchInput.value);
+function tryStartPlayback() {
+  const promise = video.play();
+  if (promise && typeof promise.catch === "function") {
+    promise.catch(() => {
+      // ब्राउज़र साउंड के साथ ऑटोप्ले रोके तो म्यूट करके प्रयास करें
+      video.muted = true;
+      video.play().catch(() => {
+        statusEl.textContent = "Autoplay रुका — प्लेयर पर क्लिक करें या VLC लिंक उपयोग करें।";
+      });
+    });
+  }
+}
 
-        if (channels.length > 0) {
-          selectedIndex = 0;
-          document.querySelectorAll(".channel").forEach((el) => {
-            el.classList.toggle("active", Number(el.dataset.index) === 0);
-          });
-          openVlcCurrent.href = channels[0].url;
-          openVlcCurrent.textContent = `VLC URL: ${channels[0].name}`;
-          statusEl.textContent = `${channels.length} Indian चैनल लोड हुए — किसी भी चैनल पर क्लिक करें।`;
-        } else {
-          statusEl.textContent = "कोई India चैनल नहीं मिला";
-        }
-      } catch (err) {
-        statusEl.textContent = `playlist.m3u लोड नहीं हो सकी (${err.message}).`;
-      }
+async function loadDefaultPlaylist() {
+  statusEl.textContent = "playlist.m3u लोड हो रही है...";
+  try {
+    const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    channels = parseM3U(text);
+    renderPlaylist(searchInput.value);
+
+    if (channels.length > 0) {
+      playChannelByIndex(6);
+    } else {
+      statusEl.textContent = "कोई India चैनल नहीं मिला";
     }
+  } catch (err) {
+    // ऑफ़लाइन file:// पर fetch ब्लॉक हो तो फ़ॉलबैक सूची लोड करें
+    channels = parseM3U(FALLBACK_M3U);
+    renderPlaylist(searchInput.value);
+    if (channels.length > 0) {
+      playChannelByIndex(0);
+      statusEl.textContent = `ऑफ़लाइन फ़ॉलबैक लोड हुआ (${err.message}) — लोकल सर्वर या GitHub Pages पर playlist.m3u सीधे पढ़ी जाएगी।`;
+    } else {
+      statusEl.textContent = `playlist.m3u लोड नहीं हो सकी (${err.message}).`;
+    }
+  }
+}
 
-    searchInput.addEventListener("input", () => renderPlaylist(searchInput.value));
+searchInput.addEventListener("input", () => renderPlaylist(searchInput.value));
 
-    loadDefaultPlaylist();
-  </script>
+loadDefaultPlaylist();
+      </script>
 </body>
 </html>
