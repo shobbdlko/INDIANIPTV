@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indian IPTV + VLC Player</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0b0f17;
+      color: #e6edf3;
+      padding: 20px;
+    }
+    .wrap { max-width: 1000px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; margin: 0 0 14px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    input, button {
+      background: #161d2b;
+      color: #e6edf3;
+      border: 1px solid #2a354b;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+    }
+    input { flex: 1 1 260px; }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { background: #222d42; }
+    button.start-btn {
+      background: #1f883d;
+      border-color: #2ea043;
+      color: #ffffff;
+    }
+    button.start-btn:hover { background: #269c48; }
+    button.stop-btn {
+      background: #2b3344;
+      border-color: #3d485f;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 8px;
+      border: 1px solid #263044;
+    }
+    .meta {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #9fb0c8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .playlist {
+      background: #121824;
+      border: 1px solid #242e42;
+      border-radius: 8px;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+    .channel {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1d2638;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .channel:hover { background: #192234; }
+    .channel.active { background: #1d3254; }
+    .channel-name { font-size: 0.9rem; font-weight: 500; }
+    .channel-group { font-size: 0.75rem; color: #8fa2bd; }
+    .vlc-link {
+      font-size: 0.78rem;
+      color: #ffa657;
+      text-decoration: none;
+      border: 1px solid #5c3b1e;
+      padding: 3px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .vlc-link:hover { background: #2d1e11; }
+    .note {
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: #8b9bb4;
+      line-height: 1.45;
+    }
+    code { color: #79c0ff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Indian IPTV + VLC Player</h1>
+
+    <div class="controls">
+      <input id="searchInput" type="text" placeholder="केवल चैनल का नाम सर्च करें..." />
+      <button id="startBtn" class="start-btn" type="button">▶ Start</button>
+      <button id="stopBtn" class="stop-btn" type="button">⏹ Stop</button>
+    </div>
+
+    <div class="grid">
+      <div>
+        <video id="video" controls playsinline></video>
+        <div class="meta">
+          <span id="status">playlist.m3u लोड हो रही है...</span>
+          <a id="openVlcCurrent" class="vlc-link" href="#" target="_blank" rel="noopener">Open in VLC</a>
+        </div>
+      </div>
+      <div class="playlist" id="playlist"></div>
+    </div>
+
+    <p class="note">
+      <strong>सुझाव:</strong> यदि फिर भी चैनल न दिखें, तो <code>playlist.m3u</code> की 3–4 लाइनें साझा करें ताकि सही फ़िल्टर शब्द जोड़े जा सकें।
+    </p>
+  </div>
+
+  <script>
+    const PLAYLIST_FILE = "./playlist.m3u";
+    const ONLY_INDIA_FILTER = true; // पूरी फ़ाइल में केवल Indian चैनल ही हों तो इसे false कर दें
+
+    const video = document.getElementById("video");
+    const playlistEl = document.getElementById("playlist");
+    const statusEl = document.getElementById("status");
+    const searchInput = document.getElementById("searchInput");
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const openVlcCurrent = document.getElementById("openVlcCurrent");
+
+    let hls = null;
+    let channels = [];
+    let selectedIndex = -1;
+
+    const INDIA_KEYWORDS = [
+      "india", "indian", "bharat",
+      "hindi", "tamil", "telugu", "malayalam", "kannada", "bengali",
+      "marathi", "punjabi", "gujarati", "odia", "assamese", "bhojpuri", "urdu",
+      "dd ", "doordarshan", "aaj tak", "ndtv", "india tv", "republic", "zee", "sony", "star"
+    ];
+
+    function isIndiaChannel(ch) {
+      if (!ONLY_INDIA_FILTER) return true;
+
+      const text = `${ch.country || ""} ${ch.group || ""} ${ch.name || ""} ${ch.url || ""}`.toLowerCase();
+      if (/\b(in|ind)\b/i.test(ch.country || "") || /\b(in|ind)\b/i.test(ch.group || "")) {
+        return true;
+      }
+      return INDIA_KEYWORDS.some((kw) => text.includes(kw));
+    }
+
+    function parseM3U(text) {
+      const lines = text.split(/\r?\n/);
+      const parsed = [];
+      let pending = null;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (line.startsWith("#EXTINF:")) {
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const countryMatch = line.match(/tvg-country="([^"]*)"/i);
+          const commaIdx = line.lastIndexOf(",");
+          const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "Channel";
+          pending = {
+            name: title || "Channel",
+            group: groupMatch ? groupMatch[1] : "India",
+            country: countryMatch ? countryMatch[1] : "",
+            url: ""
+          };
+        } else if (!line.startsWith("#")) {
+          if (pending) {
+            pending.url = line;
+            parsed.push(pending);
+            pending = null;
+          } else {
+            parsed.push({ name: line, group: "India", country: "", url: line });
+          }
+        }
+      }
+
+      return parsed.filter(isIndiaChannel);
+    }
+
+    function selectChannel(index, autoPlay = false) {
+      if (index < 0 || index >= channels.length) return;
+      selectedIndex = index;
+      const ch = channels[selectedIndex];
+
+      openVlcCurrent.href = ch.url;
+      openVlcCurrent.textContent = `VLC: ${ch.name}`;
+
+      document.querySelectorAll(".channel").forEach((el) => {
+        el.classList.toggle("active", Number(el.dataset.index) === selectedIndex);
+      });
+
+      if (autoPlay) {
+        startStream();
+      } else {
+        statusEl.textContent = `चयनित: ${ch.name} — लाइव स्ट्रीम चलाने के लिए Start दबाएँ।`;
+      }
+    }
+
+    function startStream() {
+      if (selectedIndex < 0 || !channels[selectedIndex]) {
+        statusEl.textContent = "चलाने के लिए कोई India चैनल उपलब्ध नहीं है।";
+        return;
+      }
+
+      const ch = channels[selectedIndex];
+      const url = ch.url.trim();
+      statusEl.textContent = `Live Stream शुरू हो रही है: ${ch.name}`;
+
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+
+      if (url.includes(".m3u8") && window.Hls && window.Hls.isSupported()) {
+        hls = new window.Hls();
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => {});
+        });
+        hls.on(window.Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) {
+            statusEl.textContent = `स्ट्रीम लोड नहीं हो सकी (${data.type})। VLC में खोलें।`;
+          }
+        });
+      } else {
+        video.src = url;
+        video.play().catch(() => {
+          statusEl.textContent = `ब्राउज़र में सीधे प्ले नहीं हो रहा — "${ch.name}" के लिए VLC उपयोग करें।`;
+        });
+      }
+    }
+
+    function stopStream() {
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+
+      const ch = channels[selectedIndex];
+      statusEl.textContent = ch
+        ? `रोका गया: ${ch.name} — दोबारा चलाने के लिए Start दबाएँ।`
+        : "स्ट्रीम रोक दी गई है।";
+    }
+
+    function renderPlaylist(filterText = "") {
+      const q = filterText.trim().toLowerCase();
+      playlistEl.innerHTML = "";
+
+      const filtered = channels
+        .map((ch, idx) => ({ ch, idx }))
+        .filter(({ ch }) => !q || ch.name.toLowerCase().includes(q));
+
+      if (!filtered.length) {
+        playlistEl.innerHTML = `<div class="channel"><span class="channel-name">कोई मैचिंग चैनल नहीं मिला</span></div>`;
+        return;
+      }
+
+      filtered.forEach(({ ch, idx }) => {
+        const row = document.createElement("div");
+        row.className = "channel" + (idx === selectedIndex ? " active" : "");
+        row.dataset.index = String(idx);
+        row.innerHTML = `
+          <div>
+            <div class="channel-name">${escapeHtml(ch.name)}</div>
+            <div class="channel-group">${escapeHtml(ch.group)}</div>
+          </div>
+          <a class="vlc-link" href="${escapeAttr(ch.url)}" target="_blank" rel="noopener" title="VLC के लिए स्ट्रीम लिंक">VLC</a>
+        `;
+        row.querySelector(".vlc-link").addEventListener("click", (e) => {
+          e.stopPropagation();
+        });
+        row.addEventListener("click", () => selectChannel(idx, false));
+        playlistEl.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    async function initDefaultPlaylist() {
+      try {
+        const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        channels = parseM3U(text);
+        renderPlaylist(searchInput.value);
+
+        if (channels.length > 0) {
+          selectChannel(0, false);
+          statusEl.textContent = `${channels.length} Indian चैनल तैयार हैं — स्ट्रीम शुरू करने के लिए Start दबाएँ।`;
+        } else {
+          statusEl.textContent = "चलाने के लिए कोई India चैनल उपलब्ध नहीं है।";
+        }
+      } catch (err) {
+        statusEl.textContent = `playlist.m3u लोड नहीं हो सकी (${err.message})। फ़ाइल पाथ या सर्वर जाँचें।`;
+      }
+    }
+
+    startBtn.addEventListener("click", startStream);
+    stopBtn.addEventListener("click", stopStream);
+    searchInput.addEventListener("input", () => renderPlaylist(searchInput.value));
+
+    initDefaultPlaylist();
+  </script>
+</body>
+</html>
