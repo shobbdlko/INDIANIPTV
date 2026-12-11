@@ -102,7 +102,7 @@
       <div>
         <video id="video" controls playsinline></video>
         <div class="meta">
-          <span id="status">playlist.m3u लोड हो रही है...</span>
+          <span id="status">Loding Please Wait..</span>
           <a id="openVlcCurrent" class="vlc-link" href="#" target="_blank" rel="noopener">Open in VLC</a>
         </div>
       </div>
@@ -121,8 +121,6 @@
     const playlistEl = document.getElementById("playlist");
     const statusEl = document.getElementById("status");
     const searchInput = document.getElementById("searchInput");
-    const startBtn = document.getElementById("startBtn");
-    const stopBtn = document.getElementById("stopBtn");
     const openVlcCurrent = document.getElementById("openVlcCurrent");
 
     let hls = null;
@@ -184,7 +182,7 @@
       const url = channel.url.trim();
 
       openVlcCurrent.href = url;
-      openVlcCurrent.textContent = `VLC URL: ${channel.name}`;
+      openVlcCurrent.textContent = `VLC : ${channel.name}`;
 
       document.querySelectorAll(".channel").forEach((el) => {
         el.classList.toggle("active", Number(el.dataset.index) === selectedIndex);
@@ -228,7 +226,7 @@
         );
 
       if (!filtered.length) {
-        playlistEl.innerHTML = `<div class="channel"><span class="channel-name">कोई Indian चैनल नहीं मिला</span></div>`;
+        playlistEl.innerHTML = `<div class="channel"><span class="channel-name">Channel Not Found</span></div>`;
         return;
       }
 
@@ -280,7 +278,7 @@ function tryStartPlayback() {
 }
 
 async function loadDefaultPlaylist() {
-  statusEl.textContent = "playlist.m3u लोड हो रही है...";
+  statusEl.textContent = "Loading Please Wait...";
   try {
     const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -289,9 +287,9 @@ async function loadDefaultPlaylist() {
     renderPlaylist(searchInput.value);
 
     if (channels.length > 0) {
-      playChannelByIndex(6);
+      playChannelByIndex(11);
     } else {
-      statusEl.textContent = "कोई India चैनल नहीं मिला";
+      statusEl.textContent = "कोई Indian चैनल नहीं मिला";
     }
   } catch (err) {
     // ऑफ़लाइन file:// पर fetch ब्लॉक हो तो फ़ॉलबैक सूची लोड करें
