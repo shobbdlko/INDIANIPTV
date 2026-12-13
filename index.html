@@ -656,6 +656,7 @@
   }
 }
   </style>
+<link rel="icon" type="image/png" href="./itsirgtv.png">
 </head>
 <body>
 
@@ -684,6 +685,25 @@
       </p>
     </div>
   </div>
+  <script>
+    (function () {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const splash = document.getElementById('appSplash');
+
+      if (!isStandalone) {
+        if (splash) splash.remove();
+        return;
+      }
+
+      setTimeout(() => {
+        if (splash) {
+          splash.classList.add('hide');
+          setTimeout(() => splash.remove(), 450);
+        }
+      }, 1500);
+    })();
+  </script>
+
   <header class="app-header">
     <div class="brand">
       <div class="brand-icon">▶</div>
