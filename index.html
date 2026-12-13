@@ -222,15 +222,14 @@
       text-overflow: ellipsis;
     }
 
-    /* 3. Guide Section (Fixed Search + Tabs, Scrollable Playlist) */
+    /* 3. Guide Section: Top Fixed Filter + Middle Scrollable Playlist + Bottom Fixed Footer */
     .guide-section {
       background: var(--bg-surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: 12px 12px 0 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
       width: 100%;
       min-width: 0;
       height: calc(100dvh - var(--header-h) - 32px);
@@ -242,6 +241,8 @@
       flex-direction: column;
       gap: 8px;
       width: 100%;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
       flex-shrink: 0;
       background: inherit;
     }
@@ -307,17 +308,17 @@
       font-weight: 700;
     }
 
-    /* Scrollable Playlist Cards */
+    /* Scrollable Playlist Only */
     .playlist {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
       flex: 1;
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding-right: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 2px 10px 0;
     }
 
     .channel-card {
@@ -394,6 +395,26 @@
       color: #facc15;
       border-color: rgba(250, 204, 21, 0.45);
       background: rgba(250, 204, 21, 0.1);
+    }
+
+    /* 4. Always-Visible Fixed Developer Footer Below Playlist */
+    .app-footer {
+      flex-shrink: 0;
+      background: #0b0f19;
+      border-top: 1px solid var(--border);
+      margin: 0 -12px;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      text-align: center;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      z-index: 20;
+    }
+
+    .app-footer .dev-name {
+      color: #38bdf8;
+      font-weight: 600;
+      letter-spacing: 0.3px;
     }
 
     /* ================= PWA SPLASH & INSTALL OVERLAY ================= */
@@ -555,8 +576,10 @@
     }
 
     /* =====================================================
-       MOBILE RESPONSIVE: FIXED VIDEO + SEARCH + TABS,
-       ONLY CHANNEL LIST SCROLLABLE
+       MOBILE RESPONSIVE:
+       FIXED VIDEO + SEARCH + TABS (TOP)
+       SCROLLABLE PLAYLIST (MIDDLE)
+       FIXED FOOTER (BOTTOM)
        ===================================================== */
     @media (max-width: 860px) {
       body {
@@ -592,7 +615,7 @@
         padding: 8px 12px;
       }
 
-      /* Fixed Search + Favorites Bar & Scrollable Channel List */
+      /* Fixed Search + Tabs (Top), Scrollable Playlist (Middle), Fixed Footer (Bottom) */
       .guide-section {
         border-radius: 0;
         border: none;
@@ -614,14 +637,8 @@
       }
 
       .playlist {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
         padding-top: 8px;
-        padding-bottom: calc(20px + env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
+        padding-bottom: 10px;
       }
     }
   </style>
@@ -634,7 +651,7 @@
       <img src="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" alt="ITSIRG TV LOGO" />
     </div>
     <h2 class="splash-title">ITSIRG TV</h2>
-    <p class="splash-subtitle">INDIA KA APNA TV</p>
+    <p class="splash-subtitle">INDIA KA APNA IP TV</p>
     <div class="splash-loader">
       <div class="splash-loader-bar"></div>
     </div>
@@ -693,7 +710,7 @@
       </div>
     </section>
 
-    <!-- Fixed Search + Categories (with Favorites Tab) + Scrollable Playlist -->
+    <!-- Guide Section: Fixed Search/Tabs + Scrollable Playlist + Fixed Footer -->
     <aside class="guide-section">
       <div class="filter-sticky-box">
         <div class="search-box">
@@ -701,7 +718,14 @@
         </div>
         <div class="category-bar" id="categoryBar"></div>
       </div>
+
+      <!-- Only this playlist scrolls -->
       <div class="playlist" id="playlist"></div>
+
+      <!-- Always-visible fixed footer at the bottom -->
+      <footer class="app-footer">
+        Developed by <span class="dev-name">Rahul Gupta</span> • © 2026 ITSIRG TV
+      </footer>
     </aside>
   </main>
 
