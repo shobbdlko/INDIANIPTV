@@ -134,7 +134,7 @@
       align-items: start;
     }
 
-    /* 2. Player Section */
+    /* 2. Player Section (Locked height so it never shrinks on channel switch) */
     .player-section {
       background: var(--bg-surface);
       border: 1px solid var(--border);
@@ -148,13 +148,17 @@
       background: #000;
       width: 100%;
       aspect-ratio: 16 / 9;
+      overflow: hidden;
     }
 
     video {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
       object-fit: contain;
+      background: #000;
     }
 
     .now-playing-bar {
@@ -577,11 +581,11 @@
 
     /* =====================================================
        MOBILE RESPONSIVE:
-       FIXED VIDEO + SEARCH + TABS (TOP)
+       LARGER FIXED VIDEO + SEARCH + TABS (TOP)
        SCROLLABLE PLAYLIST (MIDDLE)
        FIXED FOOTER (BOTTOM)
        ===================================================== */
-    @media (max-width: 860px) {
+       @media (max-width: 860px) {
       body {
         overflow: hidden;
         height: 100dvh;
@@ -600,8 +604,9 @@
         overflow: hidden;
       }
 
-      /* Fixed Video Player */
+      /* True Horizontal 16:9 Video Player */
       .player-section {
+        width: 100%;
         border-radius: 0;
         border-left: none;
         border-right: none;
@@ -609,6 +614,14 @@
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
         z-index: 30;
         flex-shrink: 0;
+      }
+
+      .video-wrapper {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        height: auto;
+        min-height: 0;
+        max-height: none;
       }
 
       .now-playing-bar {
@@ -697,7 +710,7 @@
     <!-- Fixed Video Player -->
     <section class="player-section">
       <div class="video-wrapper">
-        <video id="video" controls playsinline></video>
+        <video id="video" controls playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs="></video>
       </div>
       <div class="now-playing-bar">
         <div class="playing-info">
