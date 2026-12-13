@@ -4,13 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0f19" />
-  <!-- PWA Manifest & iOS Support -->
+  
+  <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="./itsirgtv.png" />
   <link rel="apple-touch-icon" href="itsirgtv.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ITSIRG TV" />
+  
   <title>ITSIRG TV</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
@@ -24,7 +27,7 @@
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --border: #222e42;
-      --header-h: 48px;
+      --header-h: 50px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -36,7 +39,7 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg-main);
       color: var(--text-main);
-      overflow-x: clip; /* clip keeps position:sticky working on mobile */
+      overflow-x: clip;
     }
 
     /* 1. Sticky Top Header */
@@ -51,6 +54,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
     }
 
     .brand {
@@ -72,13 +76,40 @@
       font-size: 0.8rem;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .install-app-btn {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    .install-app-btn:active {
+      transform: scale(0.95);
+    }
+
     .channel-count {
       font-size: 0.74rem;
       color: var(--text-muted);
       background: var(--bg-card);
-      padding: 3px 9px;
+      padding: 4px 9px;
       border-radius: 99px;
       border: 1px solid var(--border);
+      white-space: nowrap;
     }
 
     /* Desktop Layout */
@@ -282,7 +313,6 @@
       border-color: var(--accent);
     }
 
-    /* Special style for Favorites Tab */
     .cat-pill.fav-tab {
       color: #facc15;
       border-color: rgba(250, 204, 21, 0.35);
@@ -380,6 +410,164 @@
       background: rgba(250, 204, 21, 0.1);
     }
 
+    /* ================= PWA SPLASH & INSTALL OVERLAY ================= */
+    #appSplash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #111c33 0%, #0b1120 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #appSplash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo-wrap {
+      width: 104px;
+      height: 104px;
+      border-radius: 24px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: iconPulse 1.4s ease-in-out infinite;
+    }
+
+    .splash-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+
+    .splash-title {
+      color: #f8fafc;
+      font-size: 20px;
+      font-weight: 800;
+      margin: 20px 0 6px;
+      letter-spacing: 0.8px;
+      text-align: center;
+      animation: fadeUp 0.5s ease forwards;
+    }
+
+    .splash-subtitle {
+      color: #38bdf8;
+      font-size: 12px;
+      font-weight: 600;
+      margin: 0 0 22px;
+      letter-spacing: 1px;
+      text-align: center;
+      animation: fadeUp 0.5s ease 0.15s forwards;
+    }
+
+    .splash-loader {
+      width: 170px;
+      height: 4px;
+      background: rgba(56, 189, 248, 0.15);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .splash-loader-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      border-radius: 99px;
+      animation: loadProgress 1.35s ease-in-out forwards;
+    }
+
+    #installOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #installOverlay.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .install-card {
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 28px 36px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      transform: scale(0.8);
+      animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .checkmark {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 12px;
+    }
+
+    .checkmark-circle {
+      stroke: #22c55e;
+      stroke-width: 3;
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+
+    .checkmark-check {
+      stroke: #22c55e;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.5s forwards;
+    }
+
+    @keyframes iconPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(56, 189, 248, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    @keyframes fadeUp {
+      0% { transform: translateY(6px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes loadProgress {
+      0% { width: 0%; }
+      60% { width: 75%; }
+      100% { width: 100%; }
+    }
+
+    @keyframes popIn {
+      to { transform: scale(1); }
+    }
+
+    @keyframes stroke {
+      100% { stroke-dashoffset: 0; }
+    }
+
     /* =====================================================
        MOBILE RESPONSIVE STICKY VIDEO + SCROLLABLE LIST
        ===================================================== */
@@ -390,7 +578,6 @@
         width: 100%;
       }
 
-      /* Video Player stays pinned right below header while scrolling */
       .player-section {
         position: -webkit-sticky;
         position: sticky;
@@ -434,236 +621,14 @@
         gap: 8px;
       }
     }
-#appSplash {
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(circle at center, #111c33 0%, #0b1120 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  transition: opacity 0.45s ease, visibility 0.45s ease;
-}
-
-#appSplash.hide {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.splash-logo-wrap {
-  width: 104px;
-  height: 104px;
-  border-radius: 24px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 1;
-  animation: iconPulse 1.4s ease-in-out infinite;
-}
-
-.splash-logo-wrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: 14px;
-}
-
-.splash-title {
-  font-family: 'Orbitron', sans-serif;
-  color: #f8fafc;
-  font-size: 18px;
-  font-weight: 700;
-  margin: 20px 0 6px;
-  letter-spacing: 0.6px;
-  text-align: center;
-  animation: fadeUp 0.5s ease forwards;
-}
-
-.splash-subtitle {
-  color: #38bdf8;
-  font-size: 12px;
-  font-weight: 500;
-  margin: 0 0 22px;
-  letter-spacing: 0.4px;
-  text-align: center;
-  animation: fadeUp 0.5s ease 0.15s forwards;
-}
-
-.splash-loader {
-  width: 170px;
-  height: 4px;
-  background: rgba(56, 189, 248, 0.15);
-  border-radius: 99px;
-  overflow: hidden;
-}
-
-.splash-loader-bar {
-  width: 0%;
-  height: 100%;
-  background: linear-gradient(90deg, #0284c7, #38bdf8);
-  border-radius: 99px;
-  animation: loadProgress 1.35s ease-in-out forwards;
-}
-
-/* ================= PWA INSTALL BUTTON & OVERLAY ================= */
-.btn-install-animated {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  background: #0284c7;
-  color: #ffffff;
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  animation: pulseGlow 2s infinite;
-  transition: background 0.2s ease;
-}
-
-.btn-install-animated:hover {
-  background: #0369a1;
-}
-
-#installOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(11, 17, 32, 0.88);
-  backdrop-filter: blur(6px);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-#installOverlay.show {
-  display: flex;
-  opacity: 1;
-}
-
-.install-card {
-  background: #0f172a;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 28px 36px;
-  border-radius: 16px;
-  text-align: center;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  transform: scale(0.8);
-  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-}
-
-.checkmark {
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 12px;
-}
-
-.checkmark-circle {
-  stroke: #22c55e;
-  stroke-width: 3;
-  stroke-dasharray: 166;
-  stroke-dashoffset: 166;
-  animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
-}
-
-.checkmark-check {
-  stroke: #22c55e;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 48;
-  stroke-dashoffset: 48;
-  animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.5s forwards;
-}
-
-@keyframes iconPulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
-  50% { transform: scale(1.06); box-shadow: 0 0 0 16px rgba(56, 189, 248, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
-}
-
-@keyframes pulseGlow {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
-  70% { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
-}
-
-@keyframes fadeUp {
-  0% { transform: translateY(6px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes loadProgress {
-  0% { width: 0%; }
-  60% { width: 75%; }
-  100% { width: 100%; }
-}
-
-@keyframes popIn {
-  to { transform: scale(1); }
-}
-
-@keyframes stroke {
-  100% { stroke-dashoffset: 0; }
-}
-
-@media print {
-  body * { visibility: hidden; }
-  #printableArea, #printableArea * { visibility: visible; }
-  #printableArea {
-    position: absolute; left: 0; top: 0; width: 100%;
-    background-color: #ffffff !important; color: #000000 !important; padding: 10px;
-  }
-  #printableArea th {
-    background-color: #f1f5f9 !important;
-    color: #000000 !important;
-    border: 1px solid #cbd5e1 !important;
-  }
-  .no-print { display: none !important; }
-}
-
-.install-app-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
-  transition: all 0.2s ease;
-}
-
-.install-app-btn:hover {
-  background: linear-gradient(135deg, #1d4ed8, #1e40af);
-  transform: translateY(-1px);
-}
-
-@media print {
-  .install-app-btn {
-    display: none !important;
-  }
-}
   </style>
-<link rel="icon" type="image/png" href="./itsirgtv.png">
 </head>
 <body>
 
   <!-- 1. PWA SPLASH SCREEN -->
   <div id="appSplash">
     <div class="splash-logo-wrap">
-      <img src="itsirgtv.png" alt="ITSIRG TV LOGO">
+      <img src="itsirgtv.png" alt="ITSIRG TV LOGO" />
     </div>
     <h2 class="splash-title">ITSIRG TV</h2>
     <p class="splash-subtitle">INDIA KA APNA IP TV</p>
@@ -672,89 +637,40 @@
     </div>
   </div>
 
-  <!-- 2. PWA INSTALL SUCCESS OVERLAY (Dark Theme) -->
+  <!-- 2. PWA INSTALL SUCCESS OVERLAY -->
   <div id="installOverlay">
     <div class="install-card">
       <svg class="checkmark" viewBox="0 0 52 52">
         <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
         <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
       </svg>
-      <h3 style="margin: 0 0 6px; color: #f8fafc; font-family: 'Orbitron', sans-serif; font-size: 16px;">App Installed!</h3>
+      <h3 style="margin: 0 0 6px; color: #f8fafc; font-size: 17px; font-weight: 700;">App Installed!</h3>
       <p style="margin: 0; color: #94a3b8; font-size: 13px;">
-        IISIRG TV aapki Home Screen par taiyar hai.
+        ITSIRG TV aapki Home Screen par taiyar hai.
       </p>
     </div>
   </div>
-  <script>
-    (function () {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      const splash = document.getElementById('appSplash');
 
-      if (!isStandalone) {
-        if (splash) splash.remove();
-        return;
-      }
-
-      setTimeout(() => {
-        if (splash) {
-          splash.classList.add('hide');
-          setTimeout(() => splash.remove(), 450);
-        }
-      }, 1500);
-    })();
-if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then(() => console.log('Service Worker Registered'))
-          .catch((err) => console.log('SW Error:', err));
-      });
-    }
-    let deferredPrompt;
-    const installBtn = document.getElementById('pwaInstallBtn');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (installBtn) {
-        installBtn.style.display = 'inline-flex';
-      }
-    });
-
-    if (installBtn) {
-      installBtn.addEventListener('click', async () => {
-        if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        console.log(`User install choice: ${outcome}`);
-        deferredPrompt = null;
-        installBtn.style.display = 'none';
-      });
-    }
-
-    window.addEventListener('appinstalled', () => {
-      console.log('iGOT Dashboard PWA successfully installed!');
-      deferredPrompt = null;
-      if (installBtn) {
-        installBtn.style.display = 'none';
-      }
-    });
-  </script>
-
+  <!-- 3. STICKY HEADER -->
   <header class="app-header">
     <div class="brand">
       <div class="brand-icon">▶</div>
       <span>ITSIRG TV</span>
-    </div><button id="pwaInstallBtn" class="install-app-btn" style="display: none;" title="Install Dashboard App">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>Install App</span>
-        </button>
-    <span class="channel-count" id="channelCount">Loading...</span>
+    </div>
+    <div class="header-actions">
+      <button id="pwaInstallBtn" class="install-app-btn" title="Install ITSIRG TV App">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Install App</span>
+      </button>
+      <span class="channel-count" id="channelCount">Loading...</span>
+    </div>
   </header>
 
+  <!-- 4. MAIN APP -->
   <main class="app-container">
     <!-- Sticky Video Player -->
     <section class="player-section">
@@ -790,6 +706,70 @@ if ('serviceWorker' in navigator) {
   </main>
 
   <script>
+    /* ================= PWA SPLASH, SERVICE WORKER & INSTALL ================= */
+    (function () {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const splash = document.getElementById('appSplash');
+
+      if (!isStandalone) {
+        if (splash) splash.remove();
+        return;
+      }
+
+      setTimeout(() => {
+        if (splash) {
+          splash.classList.add('hide');
+          setTimeout(() => splash.remove(), 450);
+        }
+      }, 1500);
+    })();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => console.log('Service Worker Registered'))
+          .catch((err) => console.log('SW Error:', err));
+      });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('pwaInstallBtn');
+    const installOverlay = document.getElementById('installOverlay');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) {
+        installBtn.style.display = 'inline-flex';
+      }
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log(`User install choice: ${outcome}`);
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      console.log('ITSIRG TV PWA successfully installed!');
+      deferredPrompt = null;
+      if (installBtn) {
+        installBtn.style.display = 'none';
+      }
+      if (installOverlay) {
+        installOverlay.classList.add('show');
+        setTimeout(() => {
+          installOverlay.classList.remove('show');
+        }, 2800);
+      }
+    });
+
+    /* ================= IPTV PLAYER LOGIC ================= */
     const PLAYLIST_FILE = "https://shobbdlko.github.io/INDIANIPTV/playlist2.m3u";
     const ONLY_INDIA_FILTER = false;
 
@@ -916,7 +896,6 @@ if ('serviceWorker' in navigator) {
     }
 
     function renderCategories() {
-      // Always show "All" and "★ Favorites" first, followed by playlist groups
       const groups = new Set(["All", "★ Favorites"]);
       channels.forEach(ch => {
         if (ch.group) groups.add(ch.group);
@@ -928,7 +907,6 @@ if ('serviceWorker' in navigator) {
         const isFavTab = cat === "★ Favorites";
         btn.className = "cat-pill" + (isFavTab ? " fav-tab" : "") + (activeCategory === cat ? " active" : "");
 
-        // Show count inside Favorites tab
         if (isFavTab) {
           const validFavCount = channels.filter(ch => favorites.has(ch.url)).length;
           btn.textContent = validFavCount > 0 ? `★ Favorites (${validFavCount})` : "★ Favorites";
