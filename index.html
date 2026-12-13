@@ -7,8 +7,8 @@
   
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="./itsirgtv.png" />
-  <link rel="apple-touch-icon" href="itsirgtv.png" />
+  <link rel="icon" type="image/png" href="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" />
+  <link rel="apple-touch-icon" href="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -62,20 +62,29 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-weight: 700;
       font-size: 1rem;
     }
 
     .brand-icon {
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      color: #fff;
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      display: grid;
-      place-items: center;
-      font-size: 0.8rem;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #161f30;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .header-actions {
@@ -151,9 +160,7 @@
     .now-playing-bar {
       padding: 10px 14px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
     }
@@ -213,37 +220,6 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .player-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .btn {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      height: 34px;
-      padding: 0 10px;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-    }
-
-    .btn:active { transform: scale(0.95); background: var(--bg-hover); }
-
-    .btn-vlc {
-      color: #fb923c;
-      border-color: rgba(251, 146, 60, 0.35);
-      background: rgba(251, 146, 60, 0.08);
     }
 
     /* 3. Guide Section (Fixed Search + Tabs, Scrollable Playlist) */
@@ -398,7 +374,6 @@
     .card-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -617,10 +592,6 @@
         padding: 8px 12px;
       }
 
-      .btn-label {
-        display: none;
-      }
-
       /* Fixed Search + Favorites Bar & Scrollable Channel List */
       .guide-section {
         border-radius: 0;
@@ -660,10 +631,10 @@
   <!-- 1. PWA SPLASH SCREEN -->
   <div id="appSplash">
     <div class="splash-logo-wrap">
-      <img src="itsirgtv.png" alt="ITSIRG TV LOGO" />
+      <img src="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" alt="ITSIRG TV LOGO" />
     </div>
     <h2 class="splash-title">ITSIRG TV</h2>
-    <p class="splash-subtitle">INDIA KA APNA IP TV</p>
+    <p class="splash-subtitle">INDIA KA APNA TV</p>
     <div class="splash-loader">
       <div class="splash-loader-bar"></div>
     </div>
@@ -686,7 +657,9 @@
   <!-- 3. STICKY HEADER -->
   <header class="app-header">
     <div class="brand">
-      <div class="brand-icon">▶</div>
+      <div class="brand-icon">
+        <img src="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" alt="ITSIRG TV Logo" />
+      </div>
       <span>ITSIRG TV</span>
     </div>
     <div class="header-actions">
@@ -716,11 +689,6 @@
             <span class="current-title" id="currentTitle">Select a Channel</span>
           </div>
           <span class="status-text" id="status">Loading playlist...</span>
-        </div>
-        <div class="player-actions">
-          <button class="btn" id="prevBtn" title="Previous Channel">⏮ <span class="btn-label">Prev</span></button>
-          <button class="btn" id="nextBtn" title="Next Channel"><span class="btn-label">Next</span> ⏭</button>
-          <button class="btn btn-vlc" id="copyCurrentUrl" title="Copy Stream URL for VLC">📋 <span class="btn-label">VLC</span></button>
         </div>
       </div>
     </section>
@@ -812,15 +780,11 @@
     const currentTitleEl = document.getElementById("currentTitle");
     const channelCountEl = document.getElementById("channelCount");
     const searchInput = document.getElementById("searchInput");
-    const copyCurrentUrlBtn = document.getElementById("copyCurrentUrl");
-    const prevBtn = document.getElementById("prevBtn");
-    const nextBtn = document.getElementById("nextBtn");
 
     let hls = null;
     let channels = [];
     let selectedIndex = -1;
     let activeCategory = "All";
-    let currentStreamUrl = "";
     let favorites = new Set(JSON.parse(localStorage.getItem("iptv_favs") || "[]"));
 
     const FALLBACK_LOGO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2364748b'%3E%3Cpath d='M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8a2 2 0 0 0-2-2zm0 14H3V8h18v12zM9 10v8l7-4z'/%3E%3C/svg%3E";
@@ -886,7 +850,6 @@
       selectedIndex = index;
       const channel = channels[selectedIndex];
       const url = channel.url.trim();
-      currentStreamUrl = url;
 
       currentTitleEl.textContent = channel.name;
       statusEl.textContent = channel.group;
@@ -907,7 +870,7 @@
         hls.on(window.Hls.Events.MANIFEST_PARSED, () => tryStartPlayback());
         hls.on(window.Hls.Events.ERROR, (_, data) => {
           if (data.fatal) {
-            statusEl.textContent = "Stream blocked in browser — tap 📋 to copy for VLC";
+            statusEl.textContent = "Stream unavailable in browser";
           }
         });
       } else {
@@ -993,19 +956,12 @@
           </div>
           <div class="card-actions">
             <button type="button" class="icon-btn fav-btn ${isFav ? "fav-active" : ""}" title="Add to Favorites">${isFav ? "★" : "☆"}</button>
-            <button type="button" class="icon-btn copy-btn" title="Copy Stream URL">📋</button>
           </div>
         `;
 
         card.querySelector(".fav-btn").addEventListener("click", (e) => {
           e.stopPropagation();
           toggleFavorite(ch.url);
-        });
-
-        const copyBtn = card.querySelector(".copy-btn");
-        copyBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          copyUrl(ch.url, copyBtn, "📋");
         });
 
         card.addEventListener("click", () => {
@@ -1015,30 +971,6 @@
         playlistEl.appendChild(card);
       });
     }
-
-    function copyUrl(url, btn, defaultHtml) {
-      if (!url) return;
-      navigator.clipboard.writeText(url).then(() => {
-        btn.innerHTML = "✓";
-        setTimeout(() => { btn.innerHTML = defaultHtml; }, 1400);
-      }).catch(() => prompt("Copy Stream URL:", url));
-    }
-
-    copyCurrentUrlBtn.addEventListener("click", () => {
-      copyUrl(currentStreamUrl, copyCurrentUrlBtn, copyCurrentUrlBtn.innerHTML);
-    });
-
-    prevBtn.addEventListener("click", () => {
-      if (!channels.length) return;
-      const prevIdx = (selectedIndex - 1 + channels.length) % channels.length;
-      playChannelByIndex(prevIdx);
-    });
-
-    nextBtn.addEventListener("click", () => {
-      if (!channels.length) return;
-      const nextIdx = (selectedIndex + 1) % channels.length;
-      playChannelByIndex(nextIdx);
-    });
 
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
