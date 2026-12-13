@@ -2,144 +2,500 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IPTV(India)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>India Live TV</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
-    * { box-sizing: border-box; }
-    body {
+    :root {
+      --bg-main: #070a10;
+      --bg-surface: #111723;
+      --bg-card: #161f30;
+      --bg-hover: #1e293e;
+      --accent: #3b82f6;
+      --live-red: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #222e42;
+      --header-h: 48px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #0b0f17;
-      color: #e6edf3;
-      padding: 20px;
+      background: var(--bg-main);
+      color: var(--text-main);
+      overflow-x: clip; /* clip keeps position:sticky working on mobile */
     }
-    .wrap { max-width: 1000px; margin: 0 auto; }
-    h1 { font-size: 1.35rem; margin: 0 0 14px; }
-    .controls {
+
+    /* 1. Sticky Top Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: #0b0f19;
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
       display: flex;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 14px;
+      font-weight: 700;
+      font-size: 1rem;
     }
-    input, button, select {
-      background: #161d2b;
-      color: #e6edf3;
-      border: 1px solid #2a354b;
-      border-radius: 6px;
-      padding: 9px 12px;
-      font-size: 0.92rem;
-    }
-    input { flex: 1 1 280px; }
-    .grid {
+
+    .brand-icon {
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 16px;
+      place-items: center;
+      font-size: 0.8rem;
     }
-    @media (max-width: 800px) {
-      .grid { grid-template-columns: 1fr; }
+
+    .channel-count {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      padding: 3px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
     }
-    video {
+
+    /* Desktop Layout */
+    .app-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* 2. Player Section */
+    .player-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .video-wrapper {
+      position: relative;
+      background: #000;
       width: 100%;
       aspect-ratio: 16 / 9;
-      background: #000;
-      border-radius: 8px;
-      border: 1px solid #263044;
     }
-    .meta {
-      margin-top: 8px;
-      font-size: 0.85rem;
-      color: #9fb0c8;
+
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    .now-playing-bar {
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
     }
-    .playlist {
-      background: #121824;
-      border: 1px solid #242e42;
+
+    .playing-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--live-red);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .current-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-text {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      height: 34px;
+      padding: 0 10px;
       border-radius: 8px;
-      max-height: 440px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn:active { transform: scale(0.95); background: var(--bg-hover); }
+
+    .btn-vlc {
+      color: #fb923c;
+      border-color: rgba(251, 146, 60, 0.35);
+      background: rgba(251, 146, 60, 0.08);
+    }
+
+    /* 3. Guide Section */
+    .guide-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .filter-sticky-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .search-box {
+      width: 100%;
+    }
+
+    .search-box input {
+      width: 100%;
+      display: block;
+      background: var(--bg-main);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 16px;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Category Pills */
+    .category-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      width: 100%;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .category-bar::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .cat-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Special style for Favorites Tab */
+    .cat-pill.fav-tab {
+      color: #facc15;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+    .cat-pill.fav-tab.active {
+      background: #eab308;
+      color: #070a10;
+      border-color: #eab308;
+      font-weight: 700;
+    }
+
+    /* Playlist Cards */
+    .playlist {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      max-height: 520px;
       overflow-y: auto;
     }
-    .channel {
+
+    .channel-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 10px 12px;
-      border-bottom: 1px solid #1d2638;
-      cursor: pointer;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      cursor: pointer;
     }
-    .channel:hover { background: #192234; }
-    .channel.active { background: #1d3254; }
-    .channel-name { font-size: 0.9rem; font-weight: 500; }
-    .channel-group { font-size: 0.75rem; color: #8fa2bd; }
-    .vlc-link {
-      font-size: 0.78rem;
-      color: #ffa657;
-      text-decoration: none;
-      border: 1px solid #5c3b1e;
-      padding: 3px 7px;
-      border-radius: 4px;
+
+    .channel-card.active {
+      background: linear-gradient(90deg, rgba(59, 130, 246, 0.22), var(--bg-card));
+      border-color: var(--accent);
+    }
+
+    .ch-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: #0b0f17;
+      object-fit: contain;
+      padding: 3px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .ch-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .ch-name {
+      font-size: 0.9rem;
+      font-weight: 600;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .vlc-link:hover { background: #2d1e11; }
-    .note {
-      margin-top: 14px;
-      font-size: 0.82rem;
-      color: #8b9bb4;
-      line-height: 1.45;
+
+    .ch-group {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    code { color: #79c0ff; }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .icon-btn.fav-active {
+      color: #facc15;
+      border-color: rgba(250, 204, 21, 0.45);
+      background: rgba(250, 204, 21, 0.1);
+    }
+
+    /* =====================================================
+       MOBILE RESPONSIVE STICKY VIDEO + SCROLLABLE LIST
+       ===================================================== */
+    @media (max-width: 860px) {
+      .app-container {
+        display: block;
+        padding: 0;
+        width: 100%;
+      }
+
+      /* Video Player stays pinned right below header while scrolling */
+      .player-section {
+        position: -webkit-sticky;
+        position: sticky;
+        top: var(--header-h);
+        z-index: 30;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+      }
+
+      .now-playing-bar {
+        padding: 8px 12px;
+      }
+
+      .btn-label {
+        display: none;
+      }
+
+      .guide-section {
+        border-radius: 0;
+        border: none;
+        background: var(--bg-main);
+        padding: 12px;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        display: block;
+      }
+
+      .filter-sticky-box {
+        background: var(--bg-main);
+        padding-bottom: 10px;
+        margin-bottom: 4px;
+      }
+
+      .playlist {
+        max-height: none;
+        overflow-y: visible;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>IPTV (India)</h1>
-    <div class="grid">
-      <div>
+
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">▶</div>
+      <span>India Live TV</span>
+    </div>
+    <span class="channel-count" id="channelCount">Loading...</span>
+  </header>
+
+  <main class="app-container">
+    <!-- Sticky Video Player -->
+    <section class="player-section">
+      <div class="video-wrapper">
         <video id="video" controls playsinline></video>
-        <div class="meta">
-          <span id="status">Loding Please Wait..</span>
-          <a id="openVlcCurrent" class="vlc-link" href="#" target="_blank" rel="noopener">Open in VLC</a>
+      </div>
+      <div class="now-playing-bar">
+        <div class="playing-info">
+          <div class="title-row">
+            <span class="live-badge"><span class="live-dot"></span> LIVE</span>
+            <span class="current-title" id="currentTitle">Select a Channel</span>
+          </div>
+          <span class="status-text" id="status">Loading playlist...</span>
+        </div>
+        <div class="player-actions">
+          <button class="btn" id="prevBtn" title="Previous Channel">⏮ <span class="btn-label">Prev</span></button>
+          <button class="btn" id="nextBtn" title="Next Channel"><span class="btn-label">Next</span> ⏭</button>
+          <button class="btn btn-vlc" id="copyCurrentUrl" title="Copy Stream URL for VLC">📋 <span class="btn-label">VLC</span></button>
         </div>
       </div>
-      <div class="controls">
-      <input id="searchInput" type="text" placeholder="Search Channel..." />
-    </div>
+    </section>
+
+    <!-- Search Bar + Categories (with Favorites Tab) + Playlist -->
+    <aside class="guide-section">
+      <div class="filter-sticky-box">
+        <div class="search-box">
+          <input id="searchInput" type="search" placeholder="Search channel or category..." />
+        </div>
+        <div class="category-bar" id="categoryBar"></div>
+      </div>
       <div class="playlist" id="playlist"></div>
-    </div>
-  </div>
+    </aside>
+  </main>
 
   <script>
     const PLAYLIST_FILE = "https://shobbdlko.github.io/INDIANIPTV/playlist2.m3u";
-    const ONLY_INDIA_FILTER = true; // पूरी फ़ाइल में केवल Indian चैनल ही हों तो इसे false कर दें
+    const ONLY_INDIA_FILTER = false;
 
     const video = document.getElementById("video");
     const playlistEl = document.getElementById("playlist");
+    const categoryBar = document.getElementById("categoryBar");
     const statusEl = document.getElementById("status");
+    const currentTitleEl = document.getElementById("currentTitle");
+    const channelCountEl = document.getElementById("channelCount");
     const searchInput = document.getElementById("searchInput");
-    const openVlcCurrent = document.getElementById("openVlcCurrent");
+    const copyCurrentUrlBtn = document.getElementById("copyCurrentUrl");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
 
     let hls = null;
     let channels = [];
     let selectedIndex = -1;
+    let activeCategory = "All";
+    let currentStreamUrl = "";
+    let favorites = new Set(JSON.parse(localStorage.getItem("iptv_favs") || "[]"));
 
-    const INDIA_KEYWORDS = [
-      "india"
-    ];
-
-    function isIndiaChannel(ch) {
-      if (!ONLY_INDIA_FILTER) return true;
-
-      const text = `${ch.country || ""} ${ch.group || ""} ${ch.name || ""} ${ch.url || ""}`.toLowerCase();
-      if (/\b(in|ind)\b/i.test(ch.country || "") || /\b(in|ind)\b/i.test(ch.group || "")) {
-        return true;
-      }
-      return INDIA_KEYWORDS.some((kw) => text.includes(kw));
-    }
+    const FALLBACK_LOGO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2364748b'%3E%3Cpath d='M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8a2 2 0 0 0-2-2zm0 14H3V8h18v12zM9 10v8l7-4z'/%3E%3C/svg%3E";
 
     function parseM3U(text) {
       const lines = text.split(/\r?\n/);
@@ -152,12 +508,15 @@
 
         if (line.startsWith("#EXTINF:")) {
           const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
           const countryMatch = line.match(/tvg-country="([^"]*)"/i);
           const commaIdx = line.lastIndexOf(",");
           const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "Channel";
+
           pending = {
             name: title || "Channel",
-            group: groupMatch ? groupMatch[1] : "India",
+            group: groupMatch && groupMatch[1] ? groupMatch[1].trim() : "General",
+            logo: logoMatch && logoMatch[1] ? logoMatch[1].trim() : FALLBACK_LOGO,
             country: countryMatch ? countryMatch[1] : "",
             url: ""
           };
@@ -167,12 +526,31 @@
             parsed.push(pending);
             pending = null;
           } else {
-            parsed.push({ name: line, group: "India", country: "", url: line });
+            parsed.push({
+              name: "Live Stream",
+              group: "General",
+              logo: FALLBACK_LOGO,
+              country: "",
+              url: line
+            });
           }
         }
       }
 
-      return parsed.filter(isIndiaChannel);
+      if (!ONLY_INDIA_FILTER) return parsed;
+      return parsed.filter(ch => /india|hindi|\bin\b|\bind\b/i.test(`${ch.country} ${ch.group} ${ch.name}`));
+    }
+
+    function tryStartPlayback() {
+      const promise = video.play();
+      if (promise && typeof promise.catch === "function") {
+        promise.catch(() => {
+          video.muted = true;
+          video.play().catch(() => {
+            statusEl.textContent = "Tap video to play";
+          });
+        });
+      }
     }
 
     function playChannelByIndex(index) {
@@ -180,15 +558,14 @@
       selectedIndex = index;
       const channel = channels[selectedIndex];
       const url = channel.url.trim();
+      currentStreamUrl = url;
 
-      openVlcCurrent.href = url;
-      openVlcCurrent.textContent = `VLC : ${channel.name}`;
+      currentTitleEl.textContent = channel.name;
+      statusEl.textContent = channel.group;
 
-      document.querySelectorAll(".channel").forEach((el) => {
+      document.querySelectorAll(".channel-card").forEach((el) => {
         el.classList.toggle("active", Number(el.dataset.index) === selectedIndex);
       });
-
-      statusEl.textContent = `Playing: ${channel.name}`;
 
       if (hls) {
         hls.destroy();
@@ -199,114 +576,175 @@
         hls = new window.Hls();
         hls.loadSource(url);
         hls.attachMedia(video);
-        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-          video.play().catch(() => {});
-        });
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => tryStartPlayback());
         hls.on(window.Hls.Events.ERROR, (_, data) => {
           if (data.fatal) {
-            statusEl.textContent = `HLS error (${data.type}). Try opening in VLC.`;
+            statusEl.textContent = "Stream blocked in browser — tap 📋 to copy for VLC";
           }
         });
       } else {
         video.src = url;
-        video.play().catch(() => {
-          statusEl.textContent = `Browser cannot play format directly — use VLC for "${channel.name}".`;
-        });
+        tryStartPlayback();
       }
     }
 
-    function renderPlaylist(filterText = "") {
-      const q = filterText.trim().toLowerCase();
+    function toggleFavorite(url) {
+      if (favorites.has(url)) {
+        favorites.delete(url);
+      } else {
+        favorites.add(url);
+      }
+      localStorage.setItem("iptv_favs", JSON.stringify([...favorites]));
+      renderCategories();
+      renderPlaylist();
+    }
+
+    function renderCategories() {
+      // Always show "All" and "★ Favorites" first, followed by playlist groups
+      const groups = new Set(["All", "★ Favorites"]);
+      channels.forEach(ch => {
+        if (ch.group) groups.add(ch.group);
+      });
+
+      categoryBar.innerHTML = "";
+      groups.forEach(cat => {
+        const btn = document.createElement("button");
+        const isFavTab = cat === "★ Favorites";
+        btn.className = "cat-pill" + (isFavTab ? " fav-tab" : "") + (activeCategory === cat ? " active" : "");
+
+        // Show count inside Favorites tab
+        if (isFavTab) {
+          const validFavCount = channels.filter(ch => favorites.has(ch.url)).length;
+          btn.textContent = validFavCount > 0 ? `★ Favorites (${validFavCount})` : "★ Favorites";
+        } else {
+          btn.textContent = cat;
+        }
+
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          renderCategories();
+          renderPlaylist();
+        });
+        categoryBar.appendChild(btn);
+      });
+    }
+
+    function renderPlaylist() {
+      const q = searchInput.value.trim().toLowerCase();
       playlistEl.innerHTML = "";
 
       const filtered = channels
         .map((ch, idx) => ({ ch, idx }))
-        .filter(({ ch }) =>
-          !q || ch.name.toLowerCase().includes(q) || ch.group.toLowerCase().includes(q)
-        );
+        .filter(({ ch }) => {
+          const matchesSearch = !q || ch.name.toLowerCase().includes(q) || ch.group.toLowerCase().includes(q);
+          if (!matchesSearch) return false;
+          if (activeCategory === "All") return true;
+          if (activeCategory === "★ Favorites") return favorites.has(ch.url);
+          return ch.group === activeCategory;
+        });
+
+      channelCountEl.textContent = `${filtered.length} CH`;
 
       if (!filtered.length) {
-        playlistEl.innerHTML = `<div class="channel"><span class="channel-name">Channel Not Found</span></div>`;
+        const emptyMsg = activeCategory === "★ Favorites"
+          ? "Abhi koi Favorite channel nahi hai.<br>Kisi bhi channel ke <b>☆</b> icon par tap karke yahan add karein."
+          : "No channels found";
+        playlistEl.innerHTML = `<div style="padding:28px 16px; text-align:center; color:#94a3b8; font-size:0.88rem; line-height:1.5;">${emptyMsg}</div>`;
         return;
       }
 
       filtered.forEach(({ ch, idx }) => {
-        const row = document.createElement("div");
-        row.className = "channel" + (idx === selectedIndex ? " active" : "");
-        row.dataset.index = String(idx);
-        row.innerHTML = `
-          <div>
-            <div class="channel-name">${escapeHtml(ch.name)}</div>
-            <div class="channel-group">${escapeHtml(ch.group)}</div>
+        const isFav = favorites.has(ch.url);
+        const card = document.createElement("div");
+        card.className = "channel-card" + (idx === selectedIndex ? " active" : "");
+        card.dataset.index = String(idx);
+
+        card.innerHTML = `
+          <img class="ch-logo" src="${escapeAttr(ch.logo)}" alt="" loading="lazy" onerror="this.src='${FALLBACK_LOGO}'" />
+          <div class="ch-details">
+            <div class="ch-name">${escapeHtml(ch.name)}</div>
+            <div class="ch-group">${escapeHtml(ch.group)}</div>
           </div>
-          <a class="vlc-link" href="${escapeAttr(ch.url)}" target="_blank" rel="noopener" title="Copy or open stream URL for VLC">Stream</a>
+          <div class="card-actions">
+            <button type="button" class="icon-btn fav-btn ${isFav ? "fav-active" : ""}" title="Add to Favorites">${isFav ? "★" : "☆"}</button>
+            <button type="button" class="icon-btn copy-btn" title="Copy Stream URL">📋</button>
+          </div>
         `;
-        row.querySelector(".vlc-link").addEventListener("click", (e) => {
+
+        card.querySelector(".fav-btn").addEventListener("click", (e) => {
           e.stopPropagation();
+          toggleFavorite(ch.url);
         });
-        row.addEventListener("click", () => playChannelByIndex(idx));
-        playlistEl.appendChild(row);
+
+        const copyBtn = card.querySelector(".copy-btn");
+        copyBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          copyUrl(ch.url, copyBtn, "📋");
+        });
+
+        card.addEventListener("click", () => {
+          playChannelByIndex(idx);
+        });
+
+        playlistEl.appendChild(card);
       });
     }
 
+    function copyUrl(url, btn, defaultHtml) {
+      if (!url) return;
+      navigator.clipboard.writeText(url).then(() => {
+        btn.innerHTML = "✓";
+        setTimeout(() => { btn.innerHTML = defaultHtml; }, 1400);
+      }).catch(() => prompt("Copy Stream URL:", url));
+    }
+
+    copyCurrentUrlBtn.addEventListener("click", () => {
+      copyUrl(currentStreamUrl, copyCurrentUrlBtn, copyCurrentUrlBtn.innerHTML);
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (!channels.length) return;
+      const prevIdx = (selectedIndex - 1 + channels.length) % channels.length;
+      playChannelByIndex(prevIdx);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (!channels.length) return;
+      const nextIdx = (selectedIndex + 1) % channels.length;
+      playChannelByIndex(nextIdx);
+    });
+
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     function escapeAttr(str) {
       return escapeHtml(str).replace(/'/g, "&#39;");
     }
-const FALLBACK_M3U = `#EXTM3U
-#EXTINF:-1 tvg-country="IN" group-title="India" tvg-name="DD India",DD India
-./dd_india.mp4`;
 
-function tryStartPlayback() {
-  const promise = video.play();
-  if (promise && typeof promise.catch === "function") {
-    promise.catch(() => {
-      // ब्राउज़र साउंड के साथ ऑटोप्ले रोके तो म्यूट करके प्रयास करें
-      video.muted = true;
-      video.play().catch(() => {
-        statusEl.textContent = "Autoplay रुका — प्लेयर पर क्लिक करें या VLC लिंक उपयोग करें।";
-      });
-    });
-  }
-}
+    async function loadDefaultPlaylist() {
+      try {
+        const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        channels = parseM3U(text);
 
-async function loadDefaultPlaylist() {
-  statusEl.textContent = "Loading Please Wait...";
-  try {
-    const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    channels = parseM3U(text);
-    renderPlaylist(searchInput.value);
+        renderCategories();
+        renderPlaylist();
 
-    if (channels.length > 0) {
-      playChannelByIndex(11);
-    } else {
-      statusEl.textContent = "कोई Indian चैनल नहीं मिला";
+        if (channels.length > 0) {
+          playChannelByIndex(channels.length > 11 ? 11 : 0);
+        } else {
+          statusEl.textContent = "No channels available";
+        }
+      } catch (err) {
+        statusEl.textContent = `Playlist error (${err.message})`;
+        channelCountEl.textContent = "Offline";
+      }
     }
-  } catch (err) {
-    // ऑफ़लाइन file:// पर fetch ब्लॉक हो तो फ़ॉलबैक सूची लोड करें
-    channels = parseM3U(FALLBACK_M3U);
-    renderPlaylist(searchInput.value);
-    if (channels.length > 0) {
-      playChannelByIndex(0);
-      statusEl.textContent = `ऑफ़लाइन फ़ॉलबैक लोड हुआ (${err.message}) — लोकल सर्वर या GitHub Pages पर playlist.m3u सीधे पढ़ी जाएगी।`;
-    } else {
-      statusEl.textContent = `playlist.m3u लोड नहीं हो सकी (${err.message}).`;
-    }
-  }
-}
 
-searchInput.addEventListener("input", () => renderPlaylist(searchInput.value));
-
-loadDefaultPlaylist();
-      </script>
+    searchInput.addEventListener("input", renderPlaylist);
+    loadDefaultPlaylist();
+  </script>
 </body>
 </html>
