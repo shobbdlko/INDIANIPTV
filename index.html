@@ -172,8 +172,33 @@
       padding: 10px 14px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border);
+    }
+
+    .reset-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+      color: #38bdf8;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.96);
     }
 
     .playing-info {
@@ -231,6 +256,50 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+.status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      min-width: 0;
+    }
+
+.status-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #38bdf8;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+    .status-category-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.25px;
+      color: #7dd3fc;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(59, 130, 246, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.12);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-category-badge::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 6px #38bdf8;
     }
 
     /* 3. Guide Section */
@@ -418,11 +487,22 @@
       text-overflow: ellipsis;
     }
 
-    .card-actions {
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
-    }
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn.del-btn {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.icon-btn.del-btn:hover {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.6);
+}
 
     .icon-btn {
       background: var(--bg-main);
@@ -695,7 +775,7 @@
 </head>
 <body>
 
-  <!-- 1. PWA SPLASH SCREEN -->
+<!-- 1. PWA SPLASH SCREEN -->
   <div id="appSplash">
     <div class="splash-logo-wrap">
       <img src="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" alt="ITSIRG TV LOGO" />
@@ -754,8 +834,14 @@
             <span class="live-badge"><span class="live-dot"></span> LIVE</span>
             <span class="current-title" id="currentTitle">Select a Channel</span>
           </div>
-          <span class="status-text" id="status">Loading playlist...</span>
+          <div class="status-row">
+  <span class="status-label">Category:</span>
+  <span class="status-category-badge" id="status">Loading playlist...</span>
+</div>
         </div>
+        <button type="button" class="reset-btn" id="resetPlaylistBtn" title="Reset Favorites and Deleted Channels">
+          ↺ Reset Playlist
+        </button>
       </div>
     </section>
 
@@ -774,8 +860,7 @@
       </footer>
     </aside>
   </main>
-
-  <script>
+<script>
     /* ================= PWA SPLASH, SERVICE WORKER & INSTALL ================= */
     (function () {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -850,18 +935,24 @@
     const currentTitleEl = document.getElementById("currentTitle");
     const channelCountEl = document.getElementById("channelCount");
     const searchInput = document.getElementById("searchInput");
+    const resetPlaylistBtn = document.getElementById("resetPlaylistBtn");
 
     let hls = null;
     let channels = [];
     let selectedIndex = -1;
     let activeCategory = "All";
-    let favorites = new Set(loadSavedFavorites());
+    let favorites = new Set(loadSavedList("iptv_favs"));
+    let hiddenChannels = new Set(loadSavedList("iptv_hidden"));
 
     const FALLBACK_LOGO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2364748b'%3E%3Cpath d='M21 6h-7.59l3.29-3.29L16 2l-4 4-4-4-.71.71L10.59 6H3a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8a2 2 0 0 0-2-2zm0 14H3V8h18v12zM9 10v8l7-4z'/%3E%3C/svg%3E";
 
-    function loadSavedFavorites() {
+    const FALLBACK_M3U = `#EXTM3U
+#EXTINF:-1 tvg-logo="https://shobbdlko.github.io/INDIANIPTV/itsirgtv.png" group-title="Infotainment",DD India (Offline Fallback)
+./dd_india.mp4`;
+
+    function loadSavedList(storageKey) {
       try {
-        const raw = localStorage.getItem("iptv_favs");
+        const raw = localStorage.getItem(storageKey);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
       } catch {
@@ -869,9 +960,9 @@
       }
     }
 
-    function saveFavorites() {
+    function saveList(storageKey, setObj) {
       try {
-        localStorage.setItem("iptv_favs", JSON.stringify([...favorites]));
+        localStorage.setItem(storageKey, JSON.stringify([...setObj]));
       } catch {
         // Ignore storage quota or private mode errors
       }
@@ -881,126 +972,130 @@
       return `${ch.name}::${ch.group}::${ch.url}`;
     }
 
-function detectCategory(title, rawGroup, country = "") {
-  const cleanGroup = (rawGroup || "").trim();
-  if (cleanGroup && cleanGroup.toLowerCase() !== "general") {
-    return cleanGroup;
-  }
-
-  const text = `${title} ${country}`.toLowerCase();
-
-  const rules = [
-    {
-      category: "News",
-      keywords: [
-        "news", "aaj tak", "abp", "ndtv", "india tv", "republic", "times now",
-        "zee news", "news18", "tv9", "dd news", "wion", "cnbc", "et now", "samachar"
-      ]
-    },
-    {
-      category: "Music",
-      keywords: [
-        "music", "9xm", "masti", "mtv", "vh1", "b4u music", "zoom", "gaana",
-        "sangeet", "beats", "radio"
-      ]
-    },
-    {
-      category: "Movies",
-      keywords: [
-        "movie", "movies", "cinema", "flix", "goldmines", "sony max", "star gold",
-        "zee cinema", "b4u movies", "pictures", "box office", "film"
-      ]
-    },
-    {
-      category: "Devotional",
-      keywords: [
-        "bhakti", "devotional", "aastha", "sanskar", "ishwar", "lord", "sai",
-        "shiv", "hanuman", "ram", "krishna", "spiritual", "dharm", "dharam"
-      ]
-    },
-    {
-      category: "Sports",
-      keywords: [
-        "sport", "sports", "cricket", "sony ten", "star sports", "dd sports",
-        "espn", "football", "soccer", "hockey"
-      ]
-    },
-    {
-      category: "Kids",
-      keywords: [
-        "kids", "cartoon", "nick", "pogo", "disney", "sonic", "hungama", "baby", "junior"
-      ]
-    },
-    {
-      category: "Infotainment",
-      keywords: [
-        "discovery", "national geographic", "nat geo", "history", "animal planet",
-        "science", "nature", "travel", "food", "dd india", "sansad"
-      ]
-    },
-    {
-      category: "Entertainment",
-      keywords: [
-        "tv", "entertainment", "star plus", "colors", "sony", "zee tv",
-        "sab", "&tv", "dangal", "big magic", "dd national", "dd bharati", "comedy"
-      ]
+    function getFirstVisibleIndex() {
+      return channels.findIndex((ch) => !hiddenChannels.has(getChannelKey(ch)));
     }
-  ];
 
-  for (const rule of rules) {
-    if (rule.keywords.some((kw) => text.includes(kw))) {
-      return rule.category;
-    }
-  }
-
-  return "Others";
-}
-
-function parseM3U(text) {
-  const lines = text.split(/\r?\n/);
-  const parsed = [];
-  let pending = null;
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) continue;
-
-    if (line.startsWith("#EXTINF:")) {
-      const groupMatch = line.match(/group-title="([^"]*)"/i);
-      const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-      const countryMatch = line.match(/tvg-country="([^"]*)"/i);
-      const commaIdx = line.lastIndexOf(",");
-      const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "Channel";
-      const rawGroup = groupMatch && groupMatch[1] ? groupMatch[1].trim() : "";
-      const country = countryMatch ? countryMatch[1].trim() : "";
-
-      pending = {
-        name: title || "Channel",
-        group: detectCategory(title || "Channel", rawGroup, country),
-        logo: logoMatch && logoMatch[1] ? logoMatch[1].trim() : FALLBACK_LOGO,
-        country,
-        url: ""
-      };
-    } else if (!line.startsWith("#")) {
-      if (pending) {
-        pending.url = line;
-        parsed.push(pending);
-        pending = null;
-      } else {
-        parsed.push({
-          name: "Live Stream",
-          group: "Others",
-          logo: FALLBACK_LOGO,
-          country: "",
-          url: line
-        });
+    function detectCategory(title, rawGroup, country = "") {
+      const cleanGroup = (rawGroup || "").trim();
+      if (cleanGroup && cleanGroup.toLowerCase() !== "general") {
+        return cleanGroup;
       }
-    }
-  }
 
-  if (!ONLY_INDIA_FILTER) return parsed;
-  return parsed.filter(ch => /india|hindi|\bin\b|\bind\b/i.test(`${ch.country} ${ch.group} ${ch.name}`));
-}
+      const text = `${title} ${country}`.toLowerCase();
+
+      const rules = [
+        {
+          category: "News",
+          keywords: [
+            "news", "aaj tak", "abp", "ndtv", "india tv", "republic", "times now",
+            "zee news", "news18", "tv9", "dd news", "wion", "cnbc", "et now", "samachar"
+          ]
+        },
+        {
+          category: "Music",
+          keywords: [
+            "music", "9xm", "masti", "mtv", "vh1", "b4u music", "zoom", "gaana",
+            "sangeet", "beats", "radio"
+          ]
+        },
+        {
+          category: "Movies",
+          keywords: [
+            "movie", "movies", "cinema", "flix", "goldmines", "sony max", "star gold",
+            "zee cinema", "b4u movies", "pictures", "box office", "film"
+          ]
+        },
+        {
+          category: "Devotional",
+          keywords: [
+            "bhakti", "devotional", "aastha", "sanskar", "ishwar", "lord", "sai",
+            "shiv", "hanuman", "ram", "krishna", "spiritual", "dharm", "dharam"
+          ]
+        },
+        {
+          category: "Sports",
+          keywords: [
+            "sport", "sports", "cricket", "sony ten", "star sports", "dd sports",
+            "espn", "football", "soccer", "hockey"
+          ]
+        },
+        {
+          category: "Kids",
+          keywords: [
+            "kids", "cartoon", "nick", "pogo", "disney", "sonic", "hungama", "baby", "junior"
+          ]
+        },
+        {
+          category: "Infotainment",
+          keywords: [
+            "discovery", "national geographic", "nat geo", "history", "animal planet",
+            "science", "nature", "travel", "food", "dd india", "sansad"
+          ]
+        },
+        {
+          category: "Entertainment",
+          keywords: [
+            "tv", "entertainment", "star plus", "colors", "sony", "zee tv",
+            "sab", "&tv", "dangal", "big magic", "dd national", "dd bharati", "comedy"
+          ]
+        }
+      ];
+
+      for (const rule of rules) {
+        if (rule.keywords.some((kw) => text.includes(kw))) {
+          return rule.category;
+        }
+      }
+
+      return "Others";
+    }
+
+    function parseM3U(text) {
+      const lines = text.split(/\r?\n/);
+      const parsed = [];
+      let pending = null;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (line.startsWith("#EXTINF:")) {
+          const groupMatch = line.match(/group-title="([^"]*)"/i);
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
+          const countryMatch = line.match(/tvg-country="([^"]*)"/i);
+          const commaIdx = line.lastIndexOf(",");
+          const title = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : "Channel";
+          const rawGroup = groupMatch && groupMatch[1] ? groupMatch[1].trim() : "";
+          const country = countryMatch ? countryMatch[1].trim() : "";
+
+          pending = {
+            name: title || "Channel",
+            group: detectCategory(title || "Channel", rawGroup, country),
+            logo: logoMatch && logoMatch[1] ? logoMatch[1].trim() : FALLBACK_LOGO,
+            country,
+            url: ""
+          };
+        } else if (!line.startsWith("#")) {
+          if (pending) {
+            pending.url = line;
+            parsed.push(pending);
+            pending = null;
+          } else {
+            parsed.push({
+              name: "Live Stream",
+              group: "Others",
+              logo: FALLBACK_LOGO,
+              country: "",
+              url: line
+            });
+          }
+        }
+      }
+
+      if (!ONLY_INDIA_FILTER) return parsed;
+      return parsed.filter(ch => /india|hindi|\bin\b|\bind\b/i.test(`${ch.country} ${ch.group} ${ch.name}`));
+    }
 
     function tryStartPlayback() {
       const promise = video.play();
@@ -1031,7 +1126,7 @@ function parseM3U(text) {
       const url = channel.url.trim();
 
       currentTitleEl.textContent = channel.name;
-      statusEl.textContent = channel.group;
+      statusEl.textContent = channel.group || "Others";
 
       document.querySelectorAll(".channel-card").forEach((el) => {
         el.classList.toggle("active", Number(el.dataset.index) === selectedIndex);
@@ -1045,7 +1140,7 @@ function parseM3U(text) {
         hls.loadSource(url);
         hls.attachMedia(video);
         hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-          statusEl.textContent = channel.group;
+          statusEl.textContent = channel.group || "Others";
           tryStartPlayback();
         });
         hls.on(window.Hls.Events.ERROR, (_, data) => {
@@ -1074,14 +1169,63 @@ function parseM3U(text) {
       } else {
         favorites.add(channelKey);
       }
-      saveFavorites();
+      saveList("iptv_favs", favorites);
       renderCategories();
       renderPlaylist();
     }
 
+    function deleteChannelByIndex(idx) {
+      const ch = channels[idx];
+      if (!ch) return;
+
+      const chKey = getChannelKey(ch);
+      hiddenChannels.add(chKey);
+      saveList("iptv_hidden", hiddenChannels);
+
+      if (selectedIndex === idx) {
+        selectedIndex = -1;
+        cleanupPlayer();
+        currentTitleEl.textContent = "Select a Channel";
+        statusEl.textContent = "Channel deleted";
+      }
+
+      renderCategories();
+      renderPlaylist();
+    }
+
+    function resetPlaylistState() {
+      favorites.clear();
+      hiddenChannels.clear();
+      activeCategory = "All";
+      searchInput.value = "";
+
+      try {
+        localStorage.removeItem("iptv_favs");
+        localStorage.removeItem("iptv_hidden");
+      } catch {
+        // Ignore storage errors
+      }
+
+      renderCategories();
+      renderPlaylist();
+
+      const startIdx = getFirstVisibleIndex();
+      if (startIdx !== -1) {
+        playChannelByIndex(startIdx);
+      } else {
+        currentTitleEl.textContent = "Select a Channel";
+        statusEl.textContent = "No channels available";
+      }
+    }
+
+    if (resetPlaylistBtn) {
+      resetPlaylistBtn.addEventListener("click", resetPlaylistState);
+    }
+
     function renderCategories() {
+      const visibleChannels = channels.filter(ch => !hiddenChannels.has(getChannelKey(ch)));
       const groups = new Set(["All", "★ Favorites"]);
-      channels.forEach(ch => {
+      visibleChannels.forEach(ch => {
         if (ch.group) groups.add(ch.group);
       });
 
@@ -1093,7 +1237,7 @@ function parseM3U(text) {
         btn.className = "cat-pill" + (isFavTab ? " fav-tab" : "") + (activeCategory === cat ? " active" : "");
 
         if (isFavTab) {
-          const validFavCount = channels.filter(ch => favorites.has(getChannelKey(ch))).length;
+          const validFavCount = visibleChannels.filter(ch => favorites.has(getChannelKey(ch))).length;
           btn.textContent = validFavCount > 0 ? `★ Favorites (${validFavCount})` : "★ Favorites";
         } else {
           btn.textContent = cat;
@@ -1113,12 +1257,13 @@ function parseM3U(text) {
       playlistEl.innerHTML = "";
 
       const filtered = channels
-        .map((ch, idx) => ({ ch, idx }))
-        .filter(({ ch }) => {
+        .map((ch, idx) => ({ ch, idx, chKey: getChannelKey(ch) }))
+        .filter(({ ch, chKey }) => {
+          if (hiddenChannels.has(chKey)) return false;
           const matchesSearch = !q || ch.name.toLowerCase().includes(q) || ch.group.toLowerCase().includes(q);
           if (!matchesSearch) return false;
           if (activeCategory === "All") return true;
-          if (activeCategory === "★ Favorites") return favorites.has(getChannelKey(ch));
+          if (activeCategory === "★ Favorites") return favorites.has(chKey);
           return ch.group === activeCategory;
         });
 
@@ -1132,8 +1277,7 @@ function parseM3U(text) {
         return;
       }
 
-      filtered.forEach(({ ch, idx }) => {
-        const chKey = getChannelKey(ch);
+      filtered.forEach(({ ch, idx, chKey }) => {
         const isFav = favorites.has(chKey);
         const card = document.createElement("div");
         card.className = "channel-card" + (idx === selectedIndex ? " active" : "");
@@ -1149,12 +1293,18 @@ function parseM3U(text) {
           </div>
           <div class="card-actions">
             <button type="button" class="icon-btn fav-btn ${isFav ? "fav-active" : ""}" title="Add to Favorites" aria-label="Toggle Favorite">${isFav ? "★" : "☆"}</button>
+            <button type="button" class="icon-btn del-btn" title="Delete Channel" aria-label="Delete Channel" style="margin-left:6px;color:#f87171;border-color:rgba(239,68,68,0.3);">🗑</button>
           </div>
         `;
 
         card.querySelector(".fav-btn").addEventListener("click", (e) => {
           e.stopPropagation();
           toggleFavorite(chKey);
+        });
+
+        card.querySelector(".del-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteChannelByIndex(idx);
         });
 
         card.addEventListener("click", () => {
@@ -1182,24 +1332,52 @@ function parseM3U(text) {
 
     async function loadDefaultPlaylist() {
       try {
+        statusEl.textContent = "Loading...";
         const res = await fetch(PLAYLIST_FILE, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const text = await res.text();
         channels = parseM3U(text);
 
+        if (!channels.length) {
+          channels = parseM3U(FALLBACK_M3U);
+        }
+
         renderCategories();
         renderPlaylist();
 
-        if (channels.length > 0) {
-          playChannelByIndex(0);
+        const startIdx = getFirstVisibleIndex();
+        if (startIdx !== -1) {
+          playChannelByIndex(startIdx);
         } else {
           statusEl.textContent = "No channels available";
         }
       } catch (err) {
-        statusEl.textContent = `Playlist error (${err.message})`;
-        channelCountEl.textContent = "Offline";
+        channels = parseM3U(FALLBACK_M3U);
+        renderCategories();
+        renderPlaylist();
+
+        const fallbackIdx = getFirstVisibleIndex();
+        if (fallbackIdx !== -1) {
+          playChannelByIndex(fallbackIdx);
+        } else {
+          statusEl.textContent = "Offline";
+          channelCountEl.textContent = "Offline";
+        }
       }
     }
+
+    // वीडियो समाप्त होने पर अगले दृश्यमान चैनल या शुरुआत पर ले जाएँ
+    video.addEventListener("ended", () => {
+      if (!channels.length) return;
+
+      for (let offset = 1; offset <= channels.length; offset++) {
+        const nextIdx = (selectedIndex + offset) % channels.length;
+        if (!hiddenChannels.has(getChannelKey(channels[nextIdx]))) {
+          playChannelByIndex(nextIdx);
+          return;
+        }
+      }
+    });
 
     searchInput.addEventListener("input", renderPlaylist);
     loadDefaultPlaylist();
