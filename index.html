@@ -32,8 +32,9 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        html {
-      background-color: #0b0f19; /* Top status bar ke piche ka color */
+            html {
+      background-color: #0b0f19;
+      height: 100%;
     }
 
     body {
@@ -42,7 +43,7 @@
       width: 100%;
       height: 100%;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background-color: #070a10; /* Bottom navigation bar ke piche ka color */
+      background-color: #0b0f19; /* Bottom bar ke saath match karta dark color */
       color: var(--text-main);
       overflow-x: clip;
     }
@@ -411,7 +412,7 @@
       background: #0b0f19;
       border-top: 1px solid var(--border);
       margin: 0 -12px;
-      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      padding: 9px 12px calc(12px + env(safe-area-inset-bottom));
       text-align: center;
       font-size: 0.73rem;
       color: var(--text-muted);
@@ -589,12 +590,16 @@
        SCROLLABLE PLAYLIST (MIDDLE)
        FIXED FOOTER (BOTTOM)
        ===================================================== */
-       @media (max-width: 860px) {
+           @media (max-width: 860px) {
       body {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         overflow: hidden;
-        height: 100dvh;
         display: flex;
         flex-direction: column;
+        background-color: #0b0f19;
       }
 
       .app-container {
